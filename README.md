@@ -12,7 +12,7 @@ PuggleSheets is a fast, familiar spreadsheet for the Mac, for budgets, gradebook
 
 It opens and saves Excel (.xlsx), OpenDocument (.ods), CSV and TSV files, and exports PDF.
 
-PuggleSheets is free, needs no account of its own and has no tracking. It runs inside Apple's app sandbox, and the only connection it makes itself is to GitHub as it opens, to see whether there's a new version (macOS takes the spreadsheets you share to and from iCloud for it). It runs on macOS 14 Sonoma or later with Apple silicon or Intel. It's written in Swift with AppKit and SwiftUI, and is part of the PuggleSoft family with [PuggleDocs](https://github.com/StaticPrime/PuggleDocs) and [PuggleSlides](https://github.com/StaticPrime/PuggleSlides).
+PuggleSheets is free, needs no account of its own and has no tracking. It runs inside Apple's app sandbox, and the only connection it makes itself is to GitHub as it opens, to see whether there's a new version (macOS takes the spreadsheets you share to and from iCloud for it). It runs on Macs with Apple silicon and macOS 14 Sonoma or later. It's written in Swift with AppKit and SwiftUI, and is part of the PuggleSoft family with [PuggleDocs](https://github.com/StaticPrime/PuggleDocs) and [PuggleSlides](https://github.com/StaticPrime/PuggleSlides).
 
 ## Features
 
@@ -104,9 +104,11 @@ Help ▸ Keyboard shortcuts (⌘/) lists every keyboard shortcut.
 - Excel files keep their look, but a workbook's default font (such as Calibri 11) is stored on each cell rather than as a default, and indents, gradient fills and print settings aren't kept yet.
 - Installing an update takes an administrator's password, so someone who can't give one keeps the version they have (the banner keeps offering the new one). Version 1.1.1 and earlier don't update themselves: the first version that does has to be installed by hand.
 - Updates go where the installer puts PuggleSheets, the Applications folder. A copy moved somewhere else stays as it is, and the new version opens from Applications.
+- Versions after 1.1.3 need a Mac with Apple silicon. On an Intel Mac, PuggleSheets 1.1.3 and earlier keep working but still find each new version: with Automatic Updates on, they try to install it once and macOS's installer refuses it, and after that the banner offers it.
 
 ## Requirements
 
+- A Mac with Apple silicon (PuggleSheets 1.1.3 and earlier run on Intel Macs too)
 - macOS 14 Sonoma or later
 - Xcode 26 or later (developed with Xcode 27.2, Swift 6)
 
@@ -128,7 +130,7 @@ The app is sandboxed. The update installer inside it (`UpdateInstaller.xpc`, bui
 Tools/make-installer.sh
 ```
 
-This builds `build/PuggleSheets.pkg`, which installs PuggleSheets.app in /Applications for all users (macOS asks for an administrator's password). The app runs on Apple silicon and Intel Macs with macOS 14 or later.
+This builds `build/PuggleSheets.pkg`, which installs PuggleSheets.app in /Applications for all users (macOS asks for an administrator's password). The app runs on Macs with Apple silicon and macOS 14 or later, and Installer won't put it on an Intel Mac.
 
 A local build is ad-hoc signed and the installer is unsigned. That's fine on the Mac that built it, but a copy that arrives by download, email or AirDrop is blocked the first time: the user has to click **Open Anyway** in System Settings ▸ Privacy & Security. To sign with a Developer ID and have Apple notarize the installer, set the variables described at the top of `Tools/make-installer.sh` before running it. Releases built on GitHub are signed and notarized this way when the repository has the Developer ID secrets (see below).
 
