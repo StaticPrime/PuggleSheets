@@ -33,12 +33,17 @@ protocol SidebarActions: AnyObject {
     func openComment(sheetIndex: Int, address: CellAddress)
 }
 
+/// The side panel: a pane of glass floating beside the grid, with what's read and filled in on a solid sheet below its
+/// title.
 struct SidebarView: View {
+    static let width: CGFloat = 346
+
     let state: EditorState
     let actions: SidebarActions
 
     var body: some View {
         if let kind = state.sidebar {
+            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Text(kind.title).font(.system(size: 16)).foregroundStyle(Theme.primaryText)
@@ -73,9 +78,14 @@ struct SidebarView: View {
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .background(Color.white.opacity(0.94))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(Color.white)
+            .clipShape(shape)
+            .glass(in: shape)
+            .overlay(shape.strokeBorder(Color.black.opacity(0.1), lineWidth: 0.5).allowsHitTesting(false))
+            .background(shape.fill(Color.white.opacity(0.5)).shadow(color: .black.opacity(0.1), radius: 8, y: 2))
+            .padding(8)
             .overlay(alignment: .leading) { Rectangle().fill(Theme.divider).frame(width: 1) }
         }
     }
@@ -187,6 +197,7 @@ struct PanelField: View {
             .font(.system(size: 13))
             .padding(.horizontal, 8)
             .frame(height: 30)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Color(nsColor: .textBackgroundColor)))
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(isValid ? Theme.divider : Color.red, lineWidth: 1))
     }
 }

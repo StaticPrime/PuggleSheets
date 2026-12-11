@@ -115,13 +115,14 @@ struct LinkCardView: View {
         .padding(.leading, 12)
         .padding(.trailing, 6)
         .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white).shadow(color: .black.opacity(0.25), radius: 4, y: 1))
+        .glassCard(cornerRadius: 14)
         .padding(8)
         .fixedSize()
     }
 }
 
-/// The dark bar across the top of the grid while a filter view is open: its name and range, options and close.
+/// The dark bar across the top of the grid while a filter view is open: its name and range, options and close. It's
+/// dark glass, filled so it's noticed.
 struct FilterViewBar: View {
     let state: EditorState
     let controller: SpreadsheetController
@@ -138,14 +139,12 @@ struct FilterViewBar: View {
                     controller.updateFilterView(id: view.id, actionName: "Rename Filter View") { $0.name = trimmed }
                 }
                 .frame(width: 160)
-                .colorScheme(.dark)
                 Text("Range").font(.system(size: 12)).foregroundStyle(Color.white.opacity(0.8))
                 CommitField(placeholder: "A1:D20", value: view.range.a1) { text in
                     guard let range = CellRange(a1: text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "$", with: "")) else { return }
                     controller.updateFilterView(id: view.id, actionName: "Update Filter View Range") { $0.range = range }
                 }
                 .frame(width: 120)
-                .colorScheme(.dark)
                 Menu {
                     Button("Duplicate") { controller.duplicateFilterView(id: view.id) }
                     Button("Delete") { controller.deleteFilterView(id: view.id) }
@@ -164,9 +163,15 @@ struct FilterViewBar: View {
                 .help("Close filter view")
             }
             .padding(.horizontal, 14)
-            .frame(height: 40)
+            .frame(height: 32)
             .frame(maxWidth: .infinity)
-            .background(Color(red: 0x3C / 255, green: 0x40 / 255, blue: 0x43 / 255))
+            .environment(\.colorScheme, .dark)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Self.fill.opacity(0.92)))
+            .glass(in: RoundedRectangle(cornerRadius: 12, style: .continuous), tint: Self.fill)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
         }
     }
+
+    private static let fill = Color(red: 0x3C / 255, green: 0x40 / 255, blue: 0x43 / 255)
 }

@@ -66,6 +66,8 @@ struct FindReplaceView: View {
         }
         .padding(20)
         .frame(width: 440)
+        // A floating panel: what's behind it shows through, title bar included. What's typed is in solid fields.
+        .background { WindowBackdrop().ignoresSafeArea() }
         .onChange(of: state.options) { _, _ in state.message = nil }
         .onAppear { findFocused = true }
         .onChange(of: state.focusRequest) { _, _ in findFocused = true }

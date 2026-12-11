@@ -172,9 +172,11 @@ struct FormulaAssistView: View {
                             .truncationMode(.tail)
                         Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, 8)
                     .frame(height: 28)
-                    .background(index == content.highlighted ? Color(red: 0xF1 / 255, green: 0xF3 / 255, blue: 0xF4 / 255) : Color.clear)
+                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(index == content.highlighted ? Theme.hoverFill : Color.clear))
+                    .padding(.horizontal, 6)
                     .contentShape(Rectangle())
                     .onTapGesture { accept(index) }
                 }
@@ -195,7 +197,7 @@ struct FormulaAssistView: View {
         }
         .padding(.vertical, content.suggestions.isEmpty ? 0 : 6)
         .frame(width: content.suggestions.isEmpty ? 360 : 440, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Color.white).shadow(color: .black.opacity(0.28), radius: 4, y: 1))
+        .glassCard(cornerRadius: 14)
         .padding(8)
     }
 

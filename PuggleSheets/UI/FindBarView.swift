@@ -14,6 +14,10 @@ struct FindBarView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .frame(width: 180)
+                    .padding(.horizontal, 6)
+                    .frame(height: 26)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.divider.opacity(0.7), lineWidth: 1))
                     .focused($focused)
                     .onSubmit { controller.next() }
                     .onChange(of: state.query) { _, _ in controller.search() }
@@ -30,7 +34,7 @@ struct FindBarView: View {
             .padding(.leading, 12)
             .padding(.trailing, 4)
             .padding(.vertical, 4)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.white).shadow(color: .black.opacity(0.22), radius: 4, y: 2))
+            .glassCard(cornerRadius: 17)
             .padding(8)
             .onAppear { focused = true }
             .onChange(of: state.focusRequest) { _, _ in focused = true }

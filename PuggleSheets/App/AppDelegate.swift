@@ -69,6 +69,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func showAboutWindow(_ sender: Any?) { AboutWindowController.show() }
 
+    /// PuggleSheets ▸ Check for Updates…: what it finds shows on the window in front, or on a spreadsheet's.
+    @objc func checkForUpdates(_ sender: Any?) {
+        let spreadsheet = NSApp.orderedWindows.first { $0.isVisible && $0.windowController is DocumentWindowController }
+        UpdateController.shared.checkForUpdates(in: NSApp.mainWindow ?? NSApp.keyWindow ?? spreadsheet)
+    }
+
     @objc func showSettings(_ sender: Any?) { SettingsWindowController.show() }
 }
 
@@ -116,6 +122,8 @@ enum LaunchHandoff: Codable {
 /// Launch arguments used during development to check rendering without manual interaction:
 /// `-PSSampleDocument YES` fills new spreadsheets with sample content, and
 /// `-PSSnapshot <file name>` writes a PNG of the first window to the app's temporary folder and quits.
+/// `-PSAppearance dark` (or `light`) sets the app's appearance whatever the Mac's own (its windows stay light), and
+/// `-PSFrostedGlass YES` shows the glass of macOS 14 and 15 (see `GlassLook`).
 enum DebugLaunchOptions {
     static var wantsSample: Bool { UserDefaults.standard.bool(forKey: "PSSampleDocument") }
 
@@ -160,11 +168,20 @@ enum DebugLaunchOptions {
     }
 
     static func runIfRequested() {
+        if let appearance = UserDefaults.standard.string(forKey: "PSAppearance") {
+            NSApp.appearance = NSAppearance(named: appearance == "dark" ? .darkAqua : .aqua)
+        }
         runBenchmark()
         guard let name = UserDefaults.standard.string(forKey: "PSSnapshot") else { return }
         let defaults = UserDefaults.standard
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
             guard let controller = NSApp.windows.compactMap({ $0.windowController as? DocumentWindowController }).first else { return }
+            // Shown in front, as it's used; `-PSInactive YES` leaves it behind other apps' windows, to check how it
+            // looks there.
+            if !defaults.bool(forKey: "PSInactive") {
+                NSApp.activate()
+                controller.window?.makeKeyAndOrderFront(nil)
+            }
             let width = defaults.double(forKey: "PSWindowWidth")
             if width > 0, let window = controller.window {
                 window.setContentSize(NSSize(width: width, height: window.contentLayoutRect.height))
@@ -261,31 +278,74 @@ enum DebugLaunchOptions {
             if defaults.bool(forKey: "PSShowAbout"), let appMenu = NSApp.mainMenu?.items.first?.submenu {
                 appMenu.performActionForItem(at: appMenu.indexOfItem(withTitle: "About PuggleSheets"))
             }
+            if defaults.bool(forKey: "PSNoteEditor") { controller.showNoteEditor(at: controller.controller.selection.active) }
+            if defaults.bool(forKey: "PSImportBanner") {
+                controller.state.banner = "This is a copy of “Budget.ods”. PuggleSheets can’t keep sparklines yet, so your original file was left untouched. Saving creates a new file."
+            }
+            if defaults.bool(forKey: "PSCheckForUpdates"), let appMenu = NSApp.mainMenu?.items.first?.submenu {
+                appMenu.performActionForItem(at: appMenu.indexOfItem(withTitle: "Check for Updates…"))
+            }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + (defaults.bool(forKey: "PSCollaborationDemo") ? 5.0 : 2.5)) {
-            guard let documentWindow = NSApp.windows.first(where: { $0.windowController is DocumentWindowController }),
-                  case let about = NSApp.windows.first(where: { $0.windowController is AboutWindowController && $0.isVisible }),
-                  case let popover = NSApp.windows.first(where: { String(describing: type(of: $0)).contains("Popover") && $0.isVisible }),
-                  case let panel = documentWindow.childWindows?.first(where: { $0 is NSPanel && $0.isVisible && defaults.bool(forKey: "PSSnapshotPanel") }),
-                  case let update = NSApp.windows.first(where: { $0.windowController is UpdateWindowController && $0.isVisible }),
-                  case let window = update ?? SettingsWindowController.visibleWindow ?? about ?? popover ?? panel ?? documentWindow.attachedSheet ?? documentWindow,
-                  let view = window.contentView?.superview ?? window.contentView else {
-                print("PSSnapshot: no document window")
-                NSApp.terminate(nil)
-                return
-            }
-            print("PSSnapshot: window=\(window.frame.size)")
-            let bounds = view.bounds
-            if let rep = view.bitmapImageRepForCachingDisplay(in: bounds) {
-                view.cacheDisplay(in: bounds, to: rep)
-                let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-                try? rep.representation(using: .png, properties: [:])?.write(to: url)
-                print("PSSnapshot: \(url.path)")
-            }
-            // Exit directly: quitting normally would wait on any open sheet or unsaved-changes prompt.
-            fflush(stdout)
-            exit(0)
+            snapshot(name)
         }
+    }
+
+    // MARK: Snapshots
+
+    /// Writes a PNG of the first window, with whatever of the app's is open over it, then quits.
+    private static func snapshot(_ name: String) {
+        let defaults = UserDefaults.standard
+        let windows = NSApp.windows.filter { $0.isVisible && $0.frame.width > 1 }
+        guard let documentWindow = windows.first(where: { $0.windowController is DocumentWindowController }) else {
+            print("PSSnapshot: no document window")
+            NSApp.terminate(nil)
+            return
+        }
+        // The splash screen or an update's progress, Settings and About are drawn on their own, as is the Find and
+        // replace panel with `-PSSnapshotPanel YES`.
+        let update = windows.first { $0.windowController is UpdateWindowController }
+        let about = windows.first { $0.windowController is AboutWindowController }
+        let panel = documentWindow.childWindows?.first { $0 is NSPanel && $0.isVisible && defaults.bool(forKey: "PSSnapshotPanel") }
+        let base = update ?? SettingsWindowController.visibleWindow ?? about ?? panel ?? documentWindow
+        // Over the spreadsheet's window go its popovers, panels and sheet, the highest first.
+        let over = base === documentWindow
+            ? windows.filter { $0 !== base && $0.frame.intersects(base.frame) }.sorted { $0.level.rawValue > $1.level.rawValue }
+            : []
+        let shown = over + [base]
+        print("PSSnapshot: window=\(base.frame.size)")
+        let png = composite(shown)
+            ?? (base.contentView?.superview ?? base.contentView).flatMap { view -> Data? in
+                guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+                view.cacheDisplay(in: view.bounds, to: rep)
+                return rep.representation(using: .png, properties: [:])
+            }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        try? png?.write(to: url)
+        print("PSSnapshot: \(url.path)")
+        // The app's temporary folder is in its container, so `-PSSnapshotPrint YES` prints the picture too.
+        if defaults.bool(forKey: "PSSnapshotPrint"), let png { print("PSSnapshotData: " + png.base64EncodedString()) }
+        // Exit directly: quitting normally would wait on any open sheet or unsaved-changes prompt.
+        fflush(stdout)
+        exit(0)
+    }
+
+    /// The windows (front first) as the window server draws them together, over their own part of the screen (through
+    /// `CGWindowListCreateImageFromArray`, looked up at run time: it's deprecated, but a debug build may still use it).
+    /// What's behind a window doesn't show through it in a picture.
+    private static func composite(_ windows: [NSWindow]) -> Data? {
+        typealias Create = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImageFromArray"),
+              let screen = NSScreen.screens.first else { return nil }
+        let create = unsafeBitCast(symbol, to: Create.self)
+        let frame = windows.dropFirst().reduce(windows[0].frame) { $0.union($1.frame) }
+        // Core Graphics counts down from the top of the first screen.
+        let bounds = CGRect(x: frame.minX, y: screen.frame.height - frame.maxY, width: frame.width, height: frame.height)
+        var numbers = windows.map { UnsafeRawPointer(bitPattern: UInt($0.windowNumber)) }
+        guard let array = CFArrayCreate(kCFAllocatorDefault, &numbers, numbers.count, nil),
+              // At full resolution, without the windows' frames (kCGWindowImageBoundsIgnoreFraming, BestResolution).
+              let image = create(bounds, array, 1 << 0 | 1 << 3)?.takeRetainedValue() else { return nil }
+        return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
     }
 }
 

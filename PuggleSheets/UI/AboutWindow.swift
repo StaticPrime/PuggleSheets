@@ -14,7 +14,7 @@ final class AboutWindowController: NSWindowController {
     }
 
     private init() {
-        let window = AboutWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
+        let window = AboutWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: true)
         window.title = "About PuggleSheets"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -73,5 +73,6 @@ struct AboutView: View {
         }
         .padding(EdgeInsets(top: 0, leading: 30, bottom: 24, trailing: 30))
         .fixedSize()
+        .background { WindowBackdrop().ignoresSafeArea() }
     }
 }

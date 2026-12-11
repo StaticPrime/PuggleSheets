@@ -108,8 +108,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, Chro
         guard let window else { return }
         let content = NSView()
         content.wantsLayer = true
-        content.layer?.backgroundColor = Theme.canvas.cgColor
         window.contentView = content
+        // Behind everything: what's behind the window shows through around the grid.
+        let backdrop = NSHostingView(rootView: WindowBackdrop().ignoresSafeArea())
+        backdrop.sizingOptions = []
+        backdrop.safeAreaRegions = []
+        backdrop.frame = content.bounds
+        backdrop.autoresizingMask = [.width, .height]
+        content.addSubview(backdrop)
 
         chromeHost = NSHostingView(rootView: ChromeView(state: state, actions: self))
         chromeHost.sizingOptions = [.intrinsicContentSize]
@@ -593,8 +599,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, Chro
             return
         }
         if find.state.isVisible, findReplace.state.options.query.isEmpty { findReplace.state.options.query = find.state.query }
-        let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
+        let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: true)
         panel.title = "Find and replace"
+        panel.titlebarAppearsTransparent = true
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = true
         panel.appearance = NSAppearance(named: .aqua)
@@ -641,7 +648,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, Chro
     func showSidebar(_ kind: SidebarKind) {
         finishEditing()
         state.sidebar = kind
-        sidebarWidth.constant = 330
+        sidebarWidth.constant = SidebarView.width
     }
 
     func closeSidebar() {

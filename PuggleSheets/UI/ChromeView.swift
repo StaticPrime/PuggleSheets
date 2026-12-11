@@ -36,6 +36,7 @@ struct ChromeView: View {
                 .padding(.bottom, 6)
             UpdateBannerView(banner: UpdateController.shared.banner)
             if let banner = state.banner {
+                let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "info.circle.fill").foregroundStyle(Color.orange)
                     Text(banner).font(.system(size: 12.5)).foregroundStyle(Theme.primaryText)
@@ -46,12 +47,14 @@ struct ChromeView: View {
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(Theme.accent)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(Theme.bannerFill)
+                .background(shape.fill(Theme.bannerFill.opacity(0.9)))
+                .glass(in: shape, tint: Theme.bannerFill)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 6)
             }
         }
-        .background(Color(nsColor: Theme.canvas))
         // The header shares the title bar band with the window buttons.
         .ignoresSafeArea(.container, edges: .top)
     }
@@ -100,6 +103,7 @@ struct HeaderView: View {
                 .foregroundStyle(Theme.primaryText)
                 .frame(width: titleWidth, height: 24)
                 .padding(.horizontal, 3)
+                .background(RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(titleFocused ? 1 : 0)))
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(titleFocused ? Theme.accent : .clear, lineWidth: 1.5))
                 .hoverBackground()
                 .focused($titleFocused)
@@ -163,8 +167,13 @@ struct HeaderView: View {
                     .fixedSize()
             }
             CollaboratorAvatars(state: state.collaboration)
-            ToolbarIconButton(symbol: "text.bubble", help: "Show all comments") { actions.showComments() }
-            ToolbarIconButton(symbol: "clock.arrow.circlepath", help: "Open version history") { actions.showVersionHistory() }
+            HStack(spacing: 2) {
+                ToolbarIconButton(symbol: "text.bubble", help: "Show all comments") { actions.showComments() }
+                ToolbarIconButton(symbol: "clock.arrow.circlepath", help: "Open version history") { actions.showVersionHistory() }
+            }
+            .padding(.horizontal, 3)
+            .padding(.vertical, 1)
+            .glass(in: Capsule())
             if state.showsCollaborateButton { collaborateButton(compact: compact) }
             ToolbarDropdown(help: "Download a copy", showsChevron: false, open: { actions.popUp(.download, from: $0) }) {
                 Group {
@@ -178,11 +187,14 @@ struct HeaderView: View {
                 .foregroundStyle(Color(red: 0.0, green: 0.12, blue: 0.27))
                 .padding(.horizontal, 10)
                 .frame(height: 30)
-                .background(Capsule().fill(Color(red: 0.76, green: 0.87, blue: 1.0)))
+                .background(Capsule().fill(Self.downloadFill.opacity(0.9)))
+                .glass(in: Capsule(), tint: Self.downloadFill, interactive: true)
                 .fixedSize()
             }
         }
     }
+
+    private static let downloadFill = Color(red: 0.76, green: 0.87, blue: 1.0)
 
     private var collaborateSymbol: String { state.collaboration.isShared ? "person.2.fill" : "person.badge.plus" }
 
@@ -200,7 +212,8 @@ struct HeaderView: View {
             .foregroundStyle(Color.white)
             .padding(.horizontal, compact ? 10 : 12)
             .frame(height: 30)
-            .background(Capsule().fill(Theme.accent))
+            .background(Capsule().fill(Theme.accent.opacity(0.92)))
+            .glass(in: Capsule(), tint: Theme.accent, interactive: true)
             .contentShape(Capsule())
             .fixedSize()
         }
@@ -228,7 +241,7 @@ struct HeaderView: View {
     }
 }
 
-/// The rounded formatting bar. Groups that do not fit move into an overflow popover.
+/// The rounded formatting bar, a capsule of glass. Groups that do not fit move into an overflow popover.
 struct FormattingToolbar: View {
     let state: EditorState
     let actions: ChromeActions
@@ -260,7 +273,8 @@ struct FormattingToolbar: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 40)
-        .background(Capsule().fill(Theme.toolbarFill))
+        .background(Capsule().fill(Theme.toolbarFill.opacity(0.6)))
+        .glass(in: Capsule())
     }
 
     private func row(overflowFrom: Int) -> some View {

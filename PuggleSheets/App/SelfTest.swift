@@ -319,6 +319,14 @@ enum SelfTest {
             window.setZoom(1)
         }
 
+        // The app menu.
+        step {
+            let appItems = NSApp.mainMenu?.items.first?.submenu?.items ?? []
+            let about = appItems.firstIndex { $0.title == "About PuggleSheets" }
+            check(about != nil && appItems.firstIndex { $0.action == #selector(AppDelegate.checkForUpdates(_:)) } == about.map { $0 + 1 },
+                  "Check for Updates… sits right under About PuggleSheets", appItems.map(\.title).joined(separator: ", "))
+        }
+
         phaseTwo(window)
         phaseThree(window)
         phaseFour(window)

@@ -46,7 +46,7 @@ struct NotePopupView: View {
             .frame(maxWidth: 220, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: 4).fill(Color.white).shadow(color: .black.opacity(0.3), radius: 3, y: 1))
+            .glassCard(cornerRadius: 12)
             .padding(6)
             .fixedSize()
     }
@@ -65,7 +65,10 @@ struct NoteEditorView: View {
             .focused($focused)
             .frame(width: 240, height: 120)
             .padding(8)
-            .background(Color.white)
+            // What's typed is on a solid field; the popover's glass shows around it.
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.divider.opacity(0.7), lineWidth: 1))
+            .padding(8)
             .onAppear { focused = true }
             .onDisappear { save(text) }
     }
@@ -111,6 +114,7 @@ struct CommentCardView: View {
                     .lineLimit(1...6)
                     .focused($replyFocused)
                     .padding(8)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.white))
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(replyFocused ? Theme.accent : Theme.divider, lineWidth: replyFocused ? 2 : 1))
                     .onSubmit(send)
                 if thread == nil || !reply.isEmpty || replyFocused {
@@ -127,7 +131,7 @@ struct CommentCardView: View {
         }
         .padding(14)
         .frame(width: 300, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white).shadow(color: .black.opacity(0.28), radius: 5, y: 2))
+        .glassCard(cornerRadius: 16)
         .padding(8)
         .onAppear { if thread == nil { replyFocused = true } }
         .onExitCommand { close() }

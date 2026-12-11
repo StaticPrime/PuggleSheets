@@ -238,9 +238,12 @@ struct UpdateBannerView: View {
                     .foregroundStyle(Theme.accent)
             }
             .font(.system(size: 12.5))
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(Theme.activeFill)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.activeFill.opacity(0.85)))
+            .glass(in: RoundedRectangle(cornerRadius: 14, style: .continuous), tint: Theme.activeFill)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 6)
         }
     }
 }

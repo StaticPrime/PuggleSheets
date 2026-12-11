@@ -18,17 +18,22 @@ protocol SheetBarActions: AnyObject {
     func focusGrid()
 }
 
-/// The bar under the grid: add sheet, all sheets, the sheet tabs, and the selection's sum.
+/// The bar under the grid: add sheet, all sheets, the sheet tabs, and the selection's sum, on the window's glass.
 struct SheetBar: View {
     let state: EditorState
     let actions: SheetBarActions
 
     var body: some View {
         HStack(spacing: 4) {
-            ToolbarIconButton(symbol: "plus", help: "Add Sheet", isEnabled: state.isEditable) { actions.addSheet() }
-            ToolbarDropdown(help: "All Sheets", showsChevron: false, open: { actions.showAllSheetsMenu(from: $0) }) {
-                Image(systemName: "line.3.horizontal").font(.system(size: 14)).foregroundStyle(Theme.secondaryText)
+            HStack(spacing: 2) {
+                ToolbarIconButton(symbol: "plus", help: "Add Sheet", isEnabled: state.isEditable) { actions.addSheet() }
+                ToolbarDropdown(help: "All Sheets", showsChevron: false, open: { actions.showAllSheetsMenu(from: $0) }) {
+                    Image(systemName: "line.3.horizontal").font(.system(size: 14)).foregroundStyle(Theme.secondaryText)
+                }
             }
+            .padding(.horizontal, 3)
+            .padding(.vertical, 1)
+            .glass(in: Capsule())
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 2) {
                     ForEach(state.sheets) { tab in
@@ -47,12 +52,14 @@ struct SheetBar: View {
                         .monospacedDigit()
                         .lineLimit(1)
                 }
+                .padding(.horizontal, 5)
+                .padding(.vertical, 1)
+                .glass(in: Capsule(), interactive: true)
                 .padding(.trailing, 10)
             }
         }
         .padding(.leading, 8)
         .frame(height: 40)
-        .background(Color(nsColor: Theme.canvas))
         .overlay(alignment: .top) { Rectangle().fill(Theme.divider).frame(height: 1) }
     }
 }
@@ -70,7 +77,9 @@ struct SheetTabView: View {
     @State private var anchor = AnchorHolder()
     @FocusState private var focused: Bool
 
-    private static let activeFill = Color(red: 0xE1 / 255, green: 0xE9 / 255, blue: 0xF7 / 255)
+    private static let activeFill = Color(red: 0xDA / 255, green: 0xE6 / 255, blue: 0xFB / 255)
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 10, style: .continuous) }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -79,6 +88,7 @@ struct SheetTabView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 13, weight: .medium))
                     .frame(width: max(60, (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13)]).width + 12))
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Color.white))
                     .focused($focused)
                     .onSubmit { commit() }
                     .onExitCommand { isRenaming = false; actions.focusGrid() }
@@ -99,15 +109,14 @@ struct SheetTabView: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 30)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(isActive ? Self.activeFill : (hovering ? Theme.hoverFill : .clear))
-        )
+        .background(shape.fill(isActive ? Self.activeFill.opacity(0.9) : (hovering ? Theme.hoverFill : .clear)))
         .overlay(alignment: .bottom) {
             if let color = tab.color {
-                Rectangle().fill(Color(nsColor: color.nsColor)).frame(height: 3).padding(.horizontal, 6)
+                Capsule().fill(Color(nsColor: color.nsColor)).frame(height: 3).padding(.horizontal, 10).padding(.bottom, 1)
             }
         }
+        // The tab of the sheet showing is a pane of glass, filled so it stands out whether or not the window is in front.
+        .glass(in: shape, tint: Self.activeFill, interactive: true, isOn: isActive)
         .background(AnchorView(holder: anchor))
         .contentShape(Rectangle())
         .onHover { hovering = $0 }

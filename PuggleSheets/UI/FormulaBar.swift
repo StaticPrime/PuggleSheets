@@ -23,7 +23,6 @@ final class FormulaBar: NSView, NSTextFieldDelegate {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
-        layer?.backgroundColor = Theme.canvas.cgColor
         for textField in [nameBox, field] {
             textField.isBordered = false
             textField.drawsBackground = false
@@ -52,18 +51,25 @@ final class FormulaBar: NSView, NSTextFieldDelegate {
     override func layout() {
         super.layout()
         let height = bounds.height
-        nameBox.frame = NSRect(x: 12, y: (height - 18) / 2, width: 88, height: 18)
+        // Centered in the boxes `draw` fills, above the line along the bottom.
+        nameBox.frame = NSRect(x: 12, y: (height - 19) / 2, width: 88, height: 18)
         fxLabel.sizeToFit()
-        fxLabel.frame.origin = NSPoint(x: 116, y: (height - fxLabel.frame.height) / 2)
-        field.frame = NSRect(x: 144, y: (height - 18) / 2, width: max(0, bounds.width - 156), height: 18)
+        fxLabel.frame.origin = NSPoint(x: 117, y: (height - 1 - fxLabel.frame.height) / 2)
+        field.frame = NSRect(x: 144, y: (height - 19) / 2, width: max(0, bounds.width - 158), height: 18)
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        Theme.canvas.setFill()
-        bounds.fill()
+        // The window's glass shows around the name box and the formula, which are typed into, so they're solid.
+        NSColor.white.setFill()
+        GridColors.headerLine.withAlphaComponent(0.7).setStroke()
+        for box in [NSRect(x: 8, y: 3, width: 96, height: bounds.height - 7),
+                    NSRect(x: 108, y: 3, width: max(0, bounds.width - 116), height: bounds.height - 7)] {
+            let path = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 8, yRadius: 8)
+            path.fill()
+            path.stroke()
+        }
         GridColors.headerLine.setFill()
-        NSRect(x: 106, y: 6, width: 1, height: bounds.height - 12).fill()
-        NSRect(x: 136, y: 6, width: 1, height: bounds.height - 12).fill()
+        NSRect(x: 136, y: 7, width: 1, height: bounds.height - 15).fill()
         NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
     }
 
